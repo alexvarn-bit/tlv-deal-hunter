@@ -3,6 +3,23 @@ import requests
 from .config import CURRENCY, MARKET, ORIGIN, TP_TOKEN
 
 
+def _resolve_market() -> str:
+    explicit_market = (os.environ.get("TP_MARKET") or "").strip().lower()
+    if explicit_market:
+        return explicit_market
+
+    lang = (
+        os.environ.get("BOT_LANG")
+        or os.environ.get("DEAL_LANG")
+        or ""
+    ).strip().lower()
+    if lang.startswith("he") or lang in {"iw", "heb", "il"}:
+        return "he"
+
+    cfg_market = (MARKET or "").strip().lower()
+    return cfg_market or "ru"
+
+
 def _extract_departure(item: dict) -> str:
     for key in ("departure_at", "depart_date", "departure_date"):
         val = item.get(key)
@@ -96,7 +113,7 @@ def fetch_latest_tlv_prices(
 
     origin = (ORIGIN or "TLV").strip().upper()
     currency = (CURRENCY or "usd").strip().lower()
-    market = (MARKET or "ru").strip().lower()
+    market = _resolve_market()
 
     url = "https://api.travelpayouts.com/aviasales/v3/get_latest_prices"
     params = {
@@ -145,7 +162,6 @@ def fetch_latest_tlv_prices(
             if enriched:
                 if not enriched.get("airline") and flight.get("airline"):
                     enriched["airline"] = flight["airline"]
-                # Если в enriched нашёлся round-trip или отсутствовавшая дата вылета — берём его
                 if _extract_return(enriched) or not dep:
                     if flight.get("value") is not None and enriched.get("value") is None:
                         enriched["value"] = flight["value"]
