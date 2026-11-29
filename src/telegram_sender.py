@@ -97,23 +97,35 @@ def _first_non_empty(*names: str) -> str:
     return ""
 
 
-def _get_credentials() -> tuple[str, str]:
-    lang = (os.environ.get("BOT_LANG") or os.environ.get("DEAL_LANG") or "ru").strip().lower()
-    if lang.startswith("he"):
-        bot_token = _first_non_empty("TG_BOT_TOKEN_HE", "TG_BOT_TOKEN")
-        chat_id = _first_non_empty("TG_CHANNEL_ID_HE", "TG_CHANNEL_ID")
-    else:
-        bot_token = _first_non_empty("TG_BOT_TOKEN", "TG_BOT_TOKEN_HE")
-        chat_id = _first_non_empty("TG_CHANNEL_ID", "TG_CHANNEL_ID_HE")
+def _resolve_lang() -> str:
+    raw = (os.environ.get("BOT_LANG") or os.environ.get("DEAL_LANG") or "ru").strip().lower()
+    return "he" if (raw.startswith("he") or raw in {"iw", "heb", "il"}) else "ru"
 
-    if not bot_token:
-        raise RuntimeError(
-            "Telegram bot token is empty. Check TG_BOT_TOKEN (or TG_BOT_TOKEN_HE) in GitHub Secrets and workflow env."
-        )
-    if not chat_id:
-        raise RuntimeError(
-            "Telegram channel/chat ID is empty. Check TG_CHANNEL_ID (or TG_CHANNEL_ID_HE) in GitHub Secrets and workflow env."
-        )
+
+def _get_credentials() -> tuple[str, str]:
+    lang = _resolve_lang()
+    if lang == "he":
+        bot_token = _first_non_empty("TG_BOT_TOKEN_HE", "TG_BOT_TOKEN")
+        chat_id = _first_non_empty("TG_CHANNEL_ID_HE")
+        if not bot_token:
+            raise RuntimeError(
+                "Telegram bot token for HE is empty. Check TG_BOT_TOKEN_HE or TG_BOT_TOKEN in GitHub Secrets and workflow env."
+            )
+        if not chat_id:
+            raise RuntimeError(
+                "Telegram channel ID for HE is empty. Check TG_CHANNEL_ID_HE in GitHub Secrets and workflow env so HE does not post to the RU channel."
+            )
+    else:
+        bot_token = _first_non_empty("TG_BOT_TOKEN")
+        chat_id = _first_non_empty("TG_CHANNEL_ID")
+        if not bot_token:
+            raise RuntimeError(
+                "Telegram bot token for RU is empty. Check TG_BOT_TOKEN in GitHub Secrets and workflow env."
+            )
+        if not chat_id:
+            raise RuntimeError(
+                "Telegram channel ID for RU is empty. Check TG_CHANNEL_ID in GitHub Secrets and workflow env."
+            )
 
     print(f"TG diagnostic: lang={lang} | token=len={len(bot_token)} preview={_mask_token(bot_token)} | chat_id=***")
     return bot_token, chat_id
