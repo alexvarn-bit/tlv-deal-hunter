@@ -96,6 +96,18 @@ AIRLINE_NAMES: dict[str, dict[str, str]] = {
 }
 
 
+def resolve_language(lang: str | None = None) -> str:
+    candidate = (
+        lang
+        or os.environ.get("BOT_LANG")
+        or os.environ.get("DEAL_LANG")
+        or "ru"
+    ).strip().lower()
+    if candidate.startswith("he") or candidate in {"iw", "heb", "il"}:
+        return "he"
+    return "ru"
+
+
 def _get_timezone() -> ZoneInfo:
     tz_name = (os.environ.get("DEAL_TIMEZONE") or "Asia/Jerusalem").strip()
     try:
@@ -174,11 +186,11 @@ def _format_dates(dep_raw: str | None, ret_raw: str | None, lang: str, tz: ZoneI
 
     if dep_dt:
         dep_str = _format_single_date(dep_dt, now_year)
-        return f"вылет {dep_str}" if lang != "he" else f"יציאה {dep_str}"
+        return f"יציאה {dep_str}" if lang == "he" else f"вылет {dep_str}"
 
     if ret_dt:
         ret_str = _format_single_date(ret_dt, now_year)
-        return f"возврат {ret_str}" if lang != "he" else f"חזרה {ret_str}"
+        return f"חזרה {ret_str}" if lang == "he" else f"возврат {ret_str}"
 
     return ""
 
@@ -212,14 +224,7 @@ def _format_route_type(transfers: int, lang: str) -> str:
 
 
 def format_deal_post(flight: dict, lang: str | None = None) -> str:
-    resolved_lang = (
-        lang
-        or os.environ.get("BOT_LANG")
-        or os.environ.get("DEAL_LANG")
-        or "ru"
-    ).strip().lower()
-    if resolved_lang not in {"ru", "he"}:
-        resolved_lang = "ru"
+    resolved_lang = resolve_language(lang)
 
     tz = _get_timezone()
     origin_code = str(flight.get("origin") or "TLV").strip().upper()
@@ -256,7 +261,7 @@ def format_deal_post(flight: dict, lang: str | None = None) -> str:
 
     if resolved_lang == "he":
         return (
-            f"✈️ <b>{e_origin} → {e_dest}</b> | <b>${e_price}</b>\n"
+            f"✈️ <b>{e_origin} ← {e_dest}</b> | <b>${e_price}</b>\n"
             f"📅 {details_line}\n"
             f"👉 <a href=\"{e_link}\">לבדיקה והזמנה</a>"
         )
