@@ -625,6 +625,61 @@
       "lang": "ru",
       "departure_at": "2027-03-26",
       "return_at": ""
+    },
+    "ru|TLV|LCA|2027-02-05|": {
+      "message_id": 192,
+      "is_photo": true,
+      "price": 39.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-02-05",
+      "return_at": "",
+      "text": "✈️ <b>Тель-Авив → Ларнака</b> — <b>$39</b>\n📅 вылет 05.02.2027 • уточняется (прямой)\n👉 <a href=\"https://www.aviasales.com/search/TLV0502LCA1?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+    },
+    "ru|TLV|CTA|2027-01-17|": {
+      "message_id": 193,
+      "is_photo": true,
+      "price": 40.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-01-17",
+      "return_at": "",
+      "text": "✈️ <b>Тель-Авив → Катания</b> — <b>$40</b>\n📅 вылет 17.01.2027 • уточняется (прямой)\n👉 <a href=\"https://www.aviasales.com/search/TLV1701CTA1?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+    },
+    "ru|TLV|PMO|2027-01-30|": {
+      "message_id": 194,
+      "is_photo": true,
+      "price": 41.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-01-30",
+      "return_at": "",
+      "text": "✈️ <b>Тель-Авив → Палермо</b> — <b>$41</b>\n📅 вылет 30.01.2027 • уточняется (прямой)\n👉 <a href=\"https://www.aviasales.com/search/TLV3001PMO1?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+    },
+    "ru|TLV|NAP|2027-01-16|": {
+      "message_id": 195,
+      "is_photo": true,
+      "price": 50.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-01-16",
+      "return_at": "",
+      "text": "✈️ <b>Тель-Авив → Неаполь</b> — <b>$50</b>\n📅 вылет 16.01.2027 • уточняется (прямой)\n👉 <a href=\"https://www.aviasales.com/search/TLV1601NAP1?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+    },
+    "ru|TLV|ATH|2027-01-12|": {
+      "message_id": 196,
+      "is_photo": true,
+      "price": 51.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-01-12",
+      "return_at": "",
+      "text": "✈️ <b>Тель-Авив → Афины</b> — <b>$51</b>\n📅 вылет 12.01.2027 • уточняется (прямой)\n👉 <a href=\"https://www.aviasales.com/search/TLV1201ATH1?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
     }
   }
 }
