@@ -27,8 +27,10 @@ jobs:
         env:
           TP_TOKEN: ${{ secrets.TP_TOKEN }}
           TP_MARKER: ${{ secrets.TP_MARKER }}
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN_HE }}
-          TG_CHANNEL_ID: ${{ secrets.TG_CHANNEL_ID_HE }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_BOT_TOKEN_HE: ${{ secrets.TG_BOT_TOKEN_HE }}
+          TG_CHANNEL_ID: ${{ secrets.TG_CHANNEL_ID }}
+          TG_CHANNEL_ID_HE: ${{ secrets.TG_CHANNEL_ID_HE }}
           BOT_LANG: "he"
           TP_MARKET: "he"
           STATE_FILE: "data/posted_deals_he.json"
