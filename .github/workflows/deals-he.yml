@@ -1,0 +1,50 @@
+name: TLV Flight Deals (HE)
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-he:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run HE deal hunter
+        env:
+          TP_TOKEN: ${{ secrets.TP_TOKEN }}
+          TP_MARKER: ${{ secrets.TP_MARKER }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN_HE }}
+          TG_CHANNEL_ID: ${{ secrets.TG_CHANNEL_ID_HE }}
+          BOT_LANG: "he"
+          TP_MARKET: "he"
+          STATE_FILE: "data/posted_deals_he.json"
+          MAX_PRICE_USD: "120"
+          MAX_POSTS_PER_RUN: "5"
+          SEND_CITY_PHOTO: "true"
+          DISABLE_LINK_PREVIEW: "true"
+          UPDATE_IN_PLACE: "true"
+        run: python -m src.main
+
+      - name: Commit HE state if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/posted_deals_he.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(he): update posted flight deals state"
+            git push
+          fi
