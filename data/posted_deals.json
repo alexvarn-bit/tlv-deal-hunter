@@ -590,6 +590,41 @@
       "lang": "ru",
       "departure_at": "2026-12-22",
       "return_at": ""
+    },
+    "ru|TLV|LCA|2027-02-28||40": {
+      "message_id": 187,
+      "price": 40.0,
+      "lang": "ru",
+      "departure_at": "2027-02-28",
+      "return_at": ""
+    },
+    "ru|TLV|CTA|2026-12-13||52": {
+      "message_id": 188,
+      "price": 52.0,
+      "lang": "ru",
+      "departure_at": "2026-12-13",
+      "return_at": ""
+    },
+    "ru|TLV|PFO|2026-12-01||61": {
+      "message_id": 189,
+      "price": 61.0,
+      "lang": "ru",
+      "departure_at": "2026-12-01",
+      "return_at": ""
+    },
+    "ru|TLV|ROM|2027-08-28||61": {
+      "message_id": 190,
+      "price": 61.0,
+      "lang": "ru",
+      "departure_at": "2027-08-28",
+      "return_at": ""
+    },
+    "ru|TLV|MIL|2027-03-26||61": {
+      "message_id": 191,
+      "price": 61.0,
+      "lang": "ru",
+      "departure_at": "2027-03-26",
+      "return_at": ""
     }
   }
 }
