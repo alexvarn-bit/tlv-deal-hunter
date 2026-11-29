@@ -7,7 +7,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .config import MAX_PRICE_USD, STATE_FILE
 from .travelpayouts import fetch_latest_tlv_prices
 from .formatter import format_deal_post
-from .telegram_sender import send_channel_message, send_channel_photo
+from .telegram_sender import (
+    edit_channel_post,
+    send_channel_message,
+    send_channel_photo,
+)
 
 
 def _env_flag(name: str, default: bool = False) -> bool:
@@ -110,7 +114,17 @@ def save_state(path_str: str, state: dict) -> None:
     tmp_path.replace(path)
 
 
-def make_deal_key(flight: dict, lang: str = "ru") -> str:
+def make_route_key(flight: dict, lang: str = "ru") -> str:
+    return "|".join([
+        (lang or "ru").strip().lower(),
+        str(flight.get("origin", "")).strip().upper(),
+        str(flight.get("destination", "")).strip().upper(),
+        str(flight.get("departure_at", ""))[:10],
+        str(flight.get("return_at", ""))[:10],
+    ])
+
+
+def make_legacy_deal_key(flight: dict, lang: str = "ru") -> str:
     return "|".join([
         (lang or "ru").strip().lower(),
         str(flight.get("origin", "")).strip().upper(),
@@ -119,6 +133,59 @@ def make_deal_key(flight: dict, lang: str = "ru") -> str:
         str(flight.get("return_at", ""))[:10],
         str(flight.get("value", "")).strip(),
     ])
+
+
+def _find_existing_entry(
+    posted: dict,
+    flight: dict,
+    lang: str,
+) -> tuple[str | None, dict | None]:
+    route_key = make_route_key(flight, lang=lang)
+    if route_key in posted and isinstance(posted[route_key], dict):
+        return route_key, posted[route_key]
+
+    legacy_key = make_legacy_deal_key(flight, lang=lang)
+    if legacy_key in posted and isinstance(posted[legacy_key], dict):
+        return legacy_key, posted[legacy_key]
+
+    unscoped_legacy = make_legacy_deal_key(flight, lang="")
+    if unscoped_legacy in posted and isinstance(posted[unscoped_legacy], dict):
+        return unscoped_legacy, posted[unscoped_legacy]
+
+    prefix = f"{route_key}|"
+    for existing_key, entry in posted.items():
+        if existing_key.startswith(prefix) and isinstance(entry, dict):
+            return existing_key, entry
+
+    return None, None
+
+
+def _has_deal_changed(entry: dict, price_val: float, flight: dict, rendered_text: str) -> bool:
+    prev_text = entry.get("text")
+    if prev_text is not None:
+        return prev_text != rendered_text
+
+    try:
+        prev_price = float(entry.get("price"))
+        if abs(prev_price - price_val) > 1e-6:
+            return True
+    except (TypeError, ValueError):
+        return True
+
+    prev_airline = str(entry.get("airline") or "").strip().upper()
+    curr_airline = str(flight.get("airline") or "").strip().upper()
+    if prev_airline != curr_airline:
+        return True
+
+    try:
+        prev_transfers = int(entry.get("transfers", 0))
+        curr_transfers = int(flight.get("number_of_changes") or 0)
+        if prev_transfers != curr_transfers:
+            return True
+    except (TypeError, ValueError):
+        pass
+
+    return False
 
 
 def run() -> None:
@@ -134,6 +201,7 @@ def run() -> None:
 
     disable_preview = _env_flag("DISABLE_LINK_PREVIEW", default=True)
     send_photo = _env_flag("SEND_CITY_PHOTO", default=True)
+    update_in_place = _env_flag("UPDATE_IN_PLACE", default=True)
     force_republish = _env_flag("FORCE_REPUBLISH", default=False)
     dry_run = _env_flag("DRY_RUN", default=False)
 
@@ -151,8 +219,9 @@ def run() -> None:
     skipped_city = 0
     skipped_cap = 0
     new_count = 0
+    updated_count = 0
     sample_prices: list[float] = []
-    candidates: list[tuple[float, str, dict]] = []
+    candidates: list[tuple[float, str, dict, str | None, dict | None]] = []
 
     for flight in flights:
         if not _has_valid_departure_date(flight, today_date, tz):
@@ -176,21 +245,27 @@ def run() -> None:
             skipped_price += 1
             continue
 
-        key = make_deal_key(flight, lang=lang)
-        legacy_key = make_deal_key(flight, lang="")
-        if not force_republish and (key in posted or legacy_key in posted):
-            skipped_dup += 1
+        rendered_text = format_deal_post(flight, lang=lang)
+        existing_key, existing_entry = _find_existing_entry(posted, flight, lang=lang)
+
+        if existing_entry is not None and not force_republish:
+            msg_id = existing_entry.get("message_id")
+            if update_in_place and msg_id and _has_deal_changed(existing_entry, price_val, flight, rendered_text):
+                dest = str(flight.get("destination") or "").strip().upper()
+                candidates.append((price_val, dest, flight, existing_key, existing_entry))
+            else:
+                skipped_dup += 1
             continue
 
         dest = str(flight.get("destination") or "").strip().upper()
-        candidates.append((price_val, dest, flight))
+        candidates.append((price_val, dest, flight, None, None))
 
     candidates.sort(key=lambda item: item[0])
 
     seen_destinations_in_run: set[str] = set()
-    selected_for_run: list[tuple[float, dict]] = []
+    selected_for_run: list[tuple[float, dict, str | None, dict | None]] = []
 
-    for price_val, dest, flight in candidates:
+    for price_val, dest, flight, existing_key, existing_entry in candidates:
         if dest and dest in seen_destinations_in_run:
             skipped_city += 1
             continue
@@ -199,41 +274,80 @@ def run() -> None:
             continue
         if dest:
             seen_destinations_in_run.add(dest)
-        selected_for_run.append((price_val, flight))
+        selected_for_run.append((price_val, flight, existing_key, existing_entry))
 
-    for idx, (price_val, flight) in enumerate(selected_for_run):
-        key = make_deal_key(flight, lang=lang)
+    for idx, (price_val, flight, existing_key, existing_entry) in enumerate(selected_for_run):
+        route_key = make_route_key(flight, lang=lang)
         dest = str(flight.get("destination") or "").strip().upper()
         text = format_deal_post(flight, lang=lang)
+        is_update = existing_entry is not None and existing_entry.get("message_id") is not None
 
         if dry_run:
-            print(f"[DRY_RUN] Would publish key={key} photo={send_photo}:\n{text}\n---")
-            new_count += 1
+            action = "UPDATE" if is_update else "PUBLISH"
+            print(f"[DRY_RUN] Would {action} key={route_key} photo={send_photo}:\n{text}\n---")
+            if is_update:
+                updated_count += 1
+            else:
+                new_count += 1
             continue
 
         if idx > 0 and send_delay > 0:
             time.sleep(send_delay)
 
-        if send_photo:
-            msg_id = send_channel_photo(
-                text=text,
-                destination_code=dest,
-                disable_web_page_preview=disable_preview,
-            )
-        else:
-            msg_id = send_channel_message(
-                text=text,
-                disable_web_page_preview=disable_preview,
-            )
+        if is_update:
+            target_msg_id = int(existing_entry["message_id"])
+            entry_is_photo = bool(existing_entry.get("is_photo", send_photo))
+            try:
+                msg_id = edit_channel_post(
+                    message_id=target_msg_id,
+                    text=text,
+                    is_photo=entry_is_photo,
+                    disable_web_page_preview=disable_preview,
+                )
+                posted_is_photo = entry_is_photo
+            except RuntimeError as exc:
+                print(f"TG edit failed for key={route_key}, publishing fresh post: {exc}")
+                is_update = False
 
-        posted[key] = {
+        if not is_update:
+            if send_photo:
+                msg_id, posted_is_photo = send_channel_photo(
+                    text=text,
+                    destination_code=dest,
+                    disable_web_page_preview=disable_preview,
+                )
+            else:
+                msg_id = send_channel_message(
+                    text=text,
+                    disable_web_page_preview=disable_preview,
+                )
+                posted_is_photo = False
+
+        if existing_key and existing_key != route_key and existing_key in posted:
+            del posted[existing_key]
+
+        try:
+            transfers_val = int(flight.get("number_of_changes") or 0)
+        except (TypeError, ValueError):
+            transfers_val = 0
+
+        posted[route_key] = {
             "message_id": msg_id,
+            "is_photo": posted_is_photo,
             "price": price_val,
+            "airline": str(flight.get("airline") or "").strip().upper(),
+            "transfers": transfers_val,
             "lang": lang,
             "departure_at": str(flight.get("departure_at") or "")[:10],
             "return_at": str(flight.get("return_at") or "")[:10],
+            "text": text,
         }
-        new_count += 1
+
+        if is_update:
+            updated_count += 1
+        else:
+            new_count += 1
+
         save_state(state_path, state)
 
     min_price_str = f"{min(sample_prices):.2f}" if sample_prices else "n/a"
@@ -244,16 +358,17 @@ def run() -> None:
         f"FETCHED={fetched_count} | SKIP_NO_DATE={skipped_no_date} | "
         f"SKIP_PRICE={skipped_price} | SKIP_DUP={skipped_dup} | "
         f"SKIP_CITY={skipped_city} | SKIP_CAP={skipped_cap} | "
-        f"PUBLISHED={new_count} | SEEN_PRICES={min_price_str}..{max_price_seen_str}"
+        f"PUBLISHED={new_count} | UPDATED={updated_count} | "
+        f"SEEN_PRICES={min_price_str}..{max_price_seen_str}"
     )
 
-    if new_count == 0:
+    if new_count == 0 and updated_count == 0:
         if fetched_count == 0:
             print("REASON=ZERO: Travelpayouts returned 0 flights.")
         elif skipped_no_date == fetched_count:
             print("REASON=ZERO: None of the fetched flights had valid upcoming departure dates.")
         elif skipped_dup > 0:
-            print("REASON=ZERO: Remaining cheap flights were already posted (SKIP_DUP).")
+            print("REASON=ZERO: Remaining cheap flights were already posted and unchanged (SKIP_DUP).")
         else:
             print("REASON=ZERO: No flights matched publication criteria.")
 
