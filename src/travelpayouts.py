@@ -50,7 +50,7 @@ def _fetch_dates_for_route(
         "market": market,
         "one_way": "false",
         "sorting": "price",
-        "limit": 5,
+        "limit": 10,
         "token": token,
     }
     try:
@@ -63,17 +63,25 @@ def _fetch_dates_for_route(
         rows = payload.get("data") or []
         if not isinstance(rows, list):
             return None
+
+        first_with_dep: dict | None = None
         for row in rows:
             if not isinstance(row, dict):
                 continue
             dep = _extract_departure(row)
-            if dep:
+            ret = _extract_return(row)
+            if dep and ret:
                 norm = _normalize_flight(row, origin)
                 norm["destination"] = destination
                 return norm
+            if dep and first_with_dep is None:
+                norm = _normalize_flight(row, origin)
+                norm["destination"] = destination
+                first_with_dep = norm
+
+        return first_with_dep
     except requests.RequestException:
         return None
-    return None
 
 
 def fetch_latest_tlv_prices(
@@ -95,6 +103,7 @@ def fetch_latest_tlv_prices(
         "origin": origin,
         "currency": currency,
         "market": market,
+        "one_way": "false",
         "limit": limit,
         "show_to_affiliates": "true",
         "token": token,
@@ -126,18 +135,21 @@ def fetch_latest_tlv_prices(
         flight = _normalize_flight(item, origin)
         dest = flight.get("destination") or ""
         dep = _extract_departure(flight)
+        ret = _extract_return(flight)
 
-        if not dep and dest and dest not in checked_dests and date_lookups_used < max_date_lookups:
+        needs_enrichment = (not dep) or (not ret)
+        if needs_enrichment and dest and dest not in checked_dests and date_lookups_used < max_date_lookups:
             checked_dests.add(dest)
             date_lookups_used += 1
             enriched = _fetch_dates_for_route(origin, dest, token, currency, market)
             if enriched:
-                # Сохраняем более свежую/низкую цену из get_latest_prices, если она была указана
-                if flight.get("value") is not None and enriched.get("value") is None:
-                    enriched["value"] = flight["value"]
                 if not enriched.get("airline") and flight.get("airline"):
                     enriched["airline"] = flight["airline"]
-                flight = enriched
+                # Если в enriched нашёлся round-trip или отсутствовавшая дата вылета — берём его
+                if _extract_return(enriched) or not dep:
+                    if flight.get("value") is not None and enriched.get("value") is None:
+                        enriched["value"] = flight["value"]
+                    flight = enriched
 
         flights.append(flight)
 
