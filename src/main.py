@@ -5,13 +5,13 @@ from pathlib import Path
 import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .config import MAX_PRICE_USD, STATE_FILE
-from .travelpayouts import fetch_latest_tlv_prices
 from .formatter import format_deal_post, resolve_language
 from .telegram_sender import (
     edit_channel_post,
     send_channel_message,
     send_channel_photo,
 )
+from .travelpayouts import fetch_latest_tlv_prices
 
 
 def _env_flag(name: str, default: bool = False) -> bool:
