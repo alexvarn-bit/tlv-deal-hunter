@@ -117,7 +117,7 @@ def format_airport_label(code: str, lang: str = "ru") -> str:
 def format_airline_label(airline_code: str | None, lang: str = "ru") -> str:
     code = (airline_code or "").strip().upper()
     if not code:
-        return "יתעדכן" if lang == "he" else "уточняется"
+        return ""
     entry = AIRLINE_NAMES.get(code)
     if not entry:
         return code
@@ -180,7 +180,7 @@ def _format_dates(dep_raw: str | None, ret_raw: str | None, lang: str, tz: ZoneI
         ret_str = _format_single_date(ret_dt, now_year)
         return f"возврат {ret_str}" if lang != "he" else f"חזרה {ret_str}"
 
-    return "даты уточняются" if lang != "he" else "תאריכים יתעדכנו"
+    return ""
 
 
 def build_affiliate_link(flight: dict) -> str:
@@ -250,15 +250,19 @@ def format_deal_post(flight: dict, lang: str | None = None) -> str:
     e_route = html.escape(route_type)
     e_link = html.escape(link, quote=True)
 
+    carrier_and_route = f"{e_airline} ({e_route})" if e_airline else e_route
+    details_parts = [part for part in (e_dates, carrier_and_route) if part]
+    details_line = " • ".join(details_parts)
+
     if resolved_lang == "he":
         return (
             f"✈️ <b>{e_origin} → {e_dest}</b> | <b>${e_price}</b>\n"
-            f"📅 {e_dates} • {e_airline} ({e_route})\n"
+            f"📅 {details_line}\n"
             f"👉 <a href=\"{e_link}\">לבדיקה והזמנה</a>"
         )
 
     return (
         f"✈️ <b>{e_origin} → {e_dest}</b> — <b>${e_price}</b>\n"
-        f"📅 {e_dates} • {e_airline} ({e_route})\n"
+        f"📅 {details_line}\n"
         f"👉 <a href=\"{e_link}\">Проверить и забронировать</a>"
     )
