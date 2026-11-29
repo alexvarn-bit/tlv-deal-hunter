@@ -6,7 +6,7 @@ import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .config import MAX_PRICE_USD, STATE_FILE
 from .travelpayouts import fetch_latest_tlv_prices
-from .formatter import format_deal_post
+from .formatter import format_deal_post, resolve_language
 from .telegram_sender import (
     edit_channel_post,
     send_channel_message,
@@ -39,6 +39,19 @@ def _env_float(name: str, default: float) -> float:
         return float(raw.strip())
     except ValueError:
         return default
+
+
+def _resolve_state_file(lang: str) -> str:
+    explicit = (os.environ.get("STATE_FILE") or "").strip()
+    if explicit:
+        return explicit
+
+    base = (STATE_FILE or "data/posted_deals.json").strip()
+    if lang == "he":
+        path = Path(base)
+        if "he" not in path.stem.lower():
+            return str(path.with_name(f"{path.stem}_he{path.suffix}"))
+    return base
 
 
 def _get_timezone() -> ZoneInfo:
@@ -116,7 +129,7 @@ def save_state(path_str: str, state: dict) -> None:
 
 def make_route_key(flight: dict, lang: str = "ru") -> str:
     return "|".join([
-        (lang or "ru").strip().lower(),
+        resolve_language(lang),
         str(flight.get("origin", "")).strip().upper(),
         str(flight.get("destination", "")).strip().upper(),
         str(flight.get("departure_at", ""))[:10],
@@ -126,7 +139,7 @@ def make_route_key(flight: dict, lang: str = "ru") -> str:
 
 def make_legacy_deal_key(flight: dict, lang: str = "ru") -> str:
     return "|".join([
-        (lang or "ru").strip().lower(),
+        resolve_language(lang),
         str(flight.get("origin", "")).strip().upper(),
         str(flight.get("destination", "")).strip().upper(),
         str(flight.get("departure_at", ""))[:10],
@@ -189,15 +202,11 @@ def _has_deal_changed(entry: dict, price_val: float, flight: dict, rendered_text
 
 
 def run() -> None:
-    lang = (
-        os.environ.get("BOT_LANG")
-        or os.environ.get("DEAL_LANG")
-        or "ru"
-    ).strip().lower()
+    lang = resolve_language()
     max_price = _env_float("MAX_PRICE_USD", float(MAX_PRICE_USD))
     max_posts = max(1, _env_int("MAX_POSTS_PER_RUN", 5))
     send_delay = max(0.0, _env_float("SEND_DELAY_SECONDS", 2.5))
-    state_path = (os.environ.get("STATE_FILE") or STATE_FILE).strip()
+    state_path = _resolve_state_file(lang)
 
     disable_preview = _env_flag("DISABLE_LINK_PREVIEW", default=True)
     send_photo = _env_flag("SEND_CITY_PHOTO", default=True)
@@ -354,7 +363,7 @@ def run() -> None:
     max_price_seen_str = f"{max(sample_prices):.2f}" if sample_prices else "n/a"
 
     print(
-        f"STATUS=OK | LANG={lang} | MAX_PRICE={max_price:.2f} | "
+        f"STATUS=OK | LANG={lang} | STATE={state_path} | MAX_PRICE={max_price:.2f} | "
         f"FETCHED={fetched_count} | SKIP_NO_DATE={skipped_no_date} | "
         f"SKIP_PRICE={skipped_price} | SKIP_DUP={skipped_dup} | "
         f"SKIP_CITY={skipped_city} | SKIP_CAP={skipped_cap} | "
