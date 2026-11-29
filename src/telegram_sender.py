@@ -121,10 +121,15 @@ def _post_telegram_api(method: str, payload: dict, bot_token: str, max_retries: 
                 data = json.loads(raw_body)
                 if not data.get("ok"):
                     raise RuntimeError(f"Telegram API returned ok=false: {raw_body}")
-                result = data.get("result") or {}
-                return result.get("message_id")
+                result = data.get("result")
+                if isinstance(result, dict):
+                    return result.get("message_id")
+                return payload.get("message_id")
         except urllib.error.HTTPError as err:
             body_text = err.read().decode("utf-8", errors="replace")
+            if err.code == 400 and "message is not modified" in body_text.lower():
+                return payload.get("message_id")
+
             hint = ""
             if err.code == 400:
                 hint = " (check chat_id format: -100... or @channel_username, HTML tags, or photo URL)"
@@ -184,7 +189,7 @@ def send_channel_photo(
     photo_url: str | None = None,
     disable_web_page_preview: bool | None = None,
     max_retries: int = 3,
-) -> int | None:
+) -> tuple[int | None, bool]:
     bot_token, chat_id = _get_credentials()
     resolved_photo = (photo_url or get_city_photo_url(destination_code)).strip()
 
@@ -195,12 +200,48 @@ def send_channel_photo(
         "parse_mode": "HTML",
     }
     try:
-        return _post_telegram_api("sendPhoto", payload, bot_token=bot_token, max_retries=max_retries)
+        msg_id = _post_telegram_api("sendPhoto", payload, bot_token=bot_token, max_retries=max_retries)
+        return msg_id, True
     except RuntimeError as exc:
-        # Если Telegram не смог скачать фото по внешнему URL, падаем на текстовое сообщение без превью
         print(f"TG photo fallback to text message for dest={destination_code}: {exc}")
-        return send_channel_message(
+        msg_id = send_channel_message(
             text=text,
             disable_web_page_preview=disable_web_page_preview if disable_web_page_preview is not None else True,
             max_retries=max_retries,
         )
+        return msg_id, False
+
+
+def edit_channel_post(
+    message_id: int,
+    text: str,
+    is_photo: bool = True,
+    disable_web_page_preview: bool | None = None,
+    max_retries: int = 3,
+) -> int | None:
+    bot_token, chat_id = _get_credentials()
+
+    if disable_web_page_preview is None:
+        disable_preview = _env_flag("DISABLE_LINK_PREVIEW", default=True)
+    else:
+        disable_preview = bool(disable_web_page_preview)
+
+    if is_photo:
+        payload = {
+            "chat_id": chat_id,
+            "message_id": int(message_id),
+            "caption": text,
+            "parse_mode": "HTML",
+        }
+        return _post_telegram_api("editMessageCaption", payload, bot_token=bot_token, max_retries=max_retries)
+
+    payload = {
+        "chat_id": chat_id,
+        "message_id": int(message_id),
+        "text": text,
+        "parse_mode": "HTML",
+        "link_preview_options": {
+            "is_disabled": disable_preview,
+        },
+    }
+    return _post_telegram_api("editMessageText", payload, bot_token=bot_token, max_retries=max_retries)
