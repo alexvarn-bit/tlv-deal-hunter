@@ -29,7 +29,6 @@ jobs:
           TP_MARKER: ${{ secrets.TP_MARKER }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_BOT_TOKEN_HE: ${{ secrets.TG_BOT_TOKEN_HE }}
-          TG_CHANNEL_ID: ${{ secrets.TG_CHANNEL_ID }}
           TG_CHANNEL_ID_HE: ${{ secrets.TG_CHANNEL_ID_HE }}
           BOT_LANG: "he"
           TP_MARKET: "he"
