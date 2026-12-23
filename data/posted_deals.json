@@ -1707,13 +1707,13 @@
     "ru|TLV|PMO|2027-04-07|2027-04-12": {
       "message_id": 305,
       "is_photo": true,
-      "price": 71.0,
+      "price": 80.0,
       "airline": "",
       "transfers": 0,
       "lang": "ru",
       "departure_at": "2027-04-07",
       "return_at": "2027-04-12",
-      "text": "✈️ <b>Тель-Авив → Палермо</b> — <b>$71</b>\n📅 07.04–12.04 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV0704PMO12041?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+      "text": "✈️ <b>Тель-Авив → Палермо</b> — <b>$80</b>\n📅 07.04–12.04 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV0704PMO12041?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
     },
     "ru|TLV|CTA|2027-01-14|2027-01-21": {
       "message_id": 306,
@@ -1773,13 +1773,13 @@
     "ru|TLV|CTA|2027-04-04|2027-04-11": {
       "message_id": 311,
       "is_photo": true,
-      "price": 69.0,
+      "price": 80.0,
       "airline": "",
       "transfers": 0,
       "lang": "ru",
       "departure_at": "2027-04-04",
       "return_at": "2027-04-11",
-      "text": "✈️ <b>Тель-Авив → Катания</b> — <b>$69</b>\n📅 04.04–11.04 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV0404CTA11041?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+      "text": "✈️ <b>Тель-Авив → Катания</b> — <b>$80</b>\n📅 04.04–11.04 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV0404CTA11041?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
     },
     "ru|TLV|MIL|2027-02-26|2027-03-04": {
       "message_id": 312,
@@ -1795,13 +1795,13 @@
     "ru|TLV|LCA|2027-02-14|2027-02-19": {
       "message_id": 313,
       "is_photo": true,
-      "price": 51.0,
+      "price": 60.0,
       "airline": "",
       "transfers": 0,
       "lang": "ru",
       "departure_at": "2027-02-14",
       "return_at": "2027-02-19",
-      "text": "✈️ <b>Тель-Авив → Ларнака</b> — <b>$51</b>\n📅 14.02–19.02 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV1402LCA19021?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+      "text": "✈️ <b>Тель-Авив → Ларнака</b> — <b>$60</b>\n📅 14.02–19.02 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV1402LCA19021?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
     },
     "ru|TLV|PMO|2027-03-22|2027-03-29": {
       "message_id": 314,
@@ -1813,6 +1813,17 @@
       "departure_at": "2027-03-22",
       "return_at": "2027-03-29",
       "text": "✈️ <b>Тель-Авив → Палермо</b> — <b>$78</b>\n📅 22.03–29.03 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV2203PMO29031?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+    },
+    "ru|TLV|NAP|2027-01-19|2027-01-26": {
+      "message_id": 315,
+      "is_photo": true,
+      "price": 68.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-01-19",
+      "return_at": "2027-01-26",
+      "text": "✈️ <b>Тель-Авив → Неаполь</b> — <b>$68</b>\n📅 19.01–26.01 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV1901NAP26011?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
     }
   }
 }
