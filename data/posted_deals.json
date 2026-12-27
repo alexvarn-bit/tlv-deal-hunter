@@ -1740,13 +1740,13 @@
     "ru|TLV|CTA|2027-01-17|2027-01-21": {
       "message_id": 308,
       "is_photo": true,
-      "price": 84.0,
+      "price": 79.0,
       "airline": "",
       "transfers": 0,
       "lang": "ru",
       "departure_at": "2027-01-17",
       "return_at": "2027-01-21",
-      "text": "✈️ <b>Тель-Авив → Катания</b> — <b>$84</b>\n📅 17.01–21.01 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV1701CTA21011?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+      "text": "✈️ <b>Тель-Авив → Катания</b> — <b>$79</b>\n📅 17.01–21.01 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV1701CTA21011?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
     },
     "ru|TLV|NAP|2027-02-27|2027-03-04": {
       "message_id": 309,
@@ -1956,6 +1956,28 @@
       "departure_at": "2027-03-09",
       "return_at": "2027-03-16",
       "text": "✈️ <b>Тель-Авив → Неаполь</b> — <b>$80</b>\n📅 09.03–16.03 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV0903NAP16031?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+    },
+    "ru|TLV|LCA|2027-03-14|2027-03-19": {
+      "message_id": 328,
+      "is_photo": true,
+      "price": 56.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-03-14",
+      "return_at": "2027-03-19",
+      "text": "✈️ <b>Тель-Авив → Ларнака</b> — <b>$56</b>\n📅 14.03–19.03 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV1403LCA19031?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
+    },
+    "ru|TLV|NAP|2027-01-16|2027-01-21": {
+      "message_id": 329,
+      "is_photo": true,
+      "price": 78.0,
+      "airline": "",
+      "transfers": 0,
+      "lang": "ru",
+      "departure_at": "2027-01-16",
+      "return_at": "2027-01-21",
+      "text": "✈️ <b>Тель-Авив → Неаполь</b> — <b>$78</b>\n📅 16.01–21.01 • прямой\n👉 <a href=\"https://www.aviasales.com/search/TLV1601NAP21011?marker=809936&amp;currency=usd\">Проверить и забронировать</a>"
     }
   }
 }
